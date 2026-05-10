@@ -1,0 +1,50 @@
+/ {	aliases {
+		adc1 = &adc1;
+		dac1 = &dac1;
+		pwm1 = &pwm1;
+		dma1 = &dma1;
+	};
+};
+
+&adc1 {
+	pinctrl-0 = <&adc1_in1_pa0 &adc1_in2_pa1 &adc1_in15_pb0>;
+	pinctrl-names = "default";
+	status = "okay";
+	#io-channel-cells = <1>;
+	st,adc-clock-source = "SYNC";
+	st,adc-prescaler = <4>;
+};
+
+&dac1 {
+	pinctrl-0 = <&dac1_out1_pa4 &dac1_out2_pa5>;
+	pinctrl-names = "default";
+	status = "okay";
+	#io-channel-cells = <1>;
+};
+
+&timers1 {
+	st,prescaler = <0>;
+	status = "okay";
+
+	pwm1: pwm {
+		status = "okay";
+		pinctrl-0 = <&tim1_ch1_pa8>;
+		pinctrl-names = "default";
+	};
+};
+
+&timers2 {
+	status = "okay";
+	st,prescaler = <0>;
+
+	counter {
+		status = "okay";
+	};
+};
+
+&dma1 {
+	status = "okay";
+};
+
+
+

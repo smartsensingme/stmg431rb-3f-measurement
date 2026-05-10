@@ -1,0 +1,19 @@
+# Ambiente Virtual Python (O grande vilão dos commits recentes!)
+.venv/
+venv/
+src/.venv/
+
+# Build e Cache do Zephyr
+build/
+.cache/
+zephyr/
+
+# VS Code / IDEs
+.vscode/
+.idea/
+*.swp
+
+
+# OS / Outros
+.DS_Store
+.continue/
