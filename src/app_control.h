@@ -38,11 +38,9 @@
 // PWM resolution (12 bits = 4095)
 #define PWM_PERIOD 4095
 
-// Phase Skew Compensation factor (delta_t / T_sample = 1/3)
-#define SKEW_FACTOR (1.0f / 3.0f)
-
 // Phase lead compensation for PWM filter delay (tau * f_loop)
-#define TAU_SEC 139e-6f
+// Filtro RC 3a Ordem: tau = 100us + 227.7us + 149.6us = ~477us
+#define TAU_SEC 477e-6f
 #define FILTER_TAU_SAMPLES (TAU_SEC * 20000.0f)
 
 /* ============================================================================

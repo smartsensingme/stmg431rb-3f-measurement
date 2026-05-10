@@ -49,11 +49,9 @@ static const struct device *pwm_dev = DEVICE_DT_GET(PWM_NODE);
 static uint32_t phase_acc = 0;
 static uint32_t phase_inc = 18775813; // will be auto-calibrated
 
-// Phase Skew Compensation
-static float prev_err_r = 0.0f;
-static float prev_err_t = 0.0f;
 
-
+// PWM filter phase-lead predictor
+static float prev_ctrl_t = 0.0f;
 
 // DDS auto-calibration
 static uint32_t calib_sample_count = 0;
@@ -97,23 +95,31 @@ static void adc1_2_isr(const void *arg) {
         float err_s = (raw_s * 0.0008058608f) - OFFSET_S;
         float err_t = (raw_t * 0.0008058608f) - OFFSET_T;
 
-        // ---- 3. Phase Skew Compensation (First-Order Hold) ----
-        float err_r_aligned = err_r + (err_r - prev_err_r) * SKEW_FACTOR;
-        float err_s_aligned = err_s;
-        float err_t_aligned = err_t - (err_t - prev_err_t) * SKEW_FACTOR;
-        prev_err_r = err_r;
-        prev_err_t = err_t;
-
         // ---- 4. Proportional-Resonant Controller ----
-        float ctrl_r = calcular_controle_PR(&pr_fase_r, err_r_aligned);
-        float ctrl_s = calcular_controle_PR(&pr_fase_s, err_s_aligned);
-        float ctrl_t = calcular_controle_PR(&pr_fase_t, err_t_aligned);
+        float ctrl_r = calcular_controle_PR(&pr_fase_r, err_r);
+        float ctrl_s = calcular_controle_PR(&pr_fase_s, err_s);
+        float ctrl_t = calcular_controle_PR(&pr_fase_t, err_t);
+
+        // ---- Compensação Phase-Lead para a Fase T ----
+        // Anula o atraso do Filtro RC de 3ª Ordem "prevendo o futuro"
+        float ctrl_t_compensado = ctrl_t + ((ctrl_t - prev_ctrl_t) * FILTER_TAU_SAMPLES);
+        prev_ctrl_t = ctrl_t;
+
+        // Como o controlador PR não está conectado às saídas físicas neste teste Dummy,
+        // silenciamos os alertas de "unused variable" do compilador com (void).
+        (void)ctrl_r;
+        (void)ctrl_s;
+        (void)ctrl_t_compensado;
 
         // ---- 5/6. Saída Dummy (DDS 3-Fases para testes de DAC/PWM) ----
         // O controlador roda, mas jogamos as senóides puras nas saídas físicas
         uint32_t acc_r = phase_acc;
         uint32_t acc_s = phase_acc + 1431655765; // Defasagem 120 graus (2^32 / 3)
-        uint32_t acc_t = phase_acc + 2863311530; // Defasagem 240 graus (2 * 2^32 / 3)
+        
+        // O Filtro RC de 3ª ordem atrasa o sinal em ~477us.
+        // Em 60 Hz (16.66ms de período), 477us equivalem a um avanço no acumulador de:
+        // (477us / 16666us) * 2^32 = 122920701
+        uint32_t acc_t = phase_acc + 2863311530 + 122920701; // Defasagem 240 graus + Avanço do Filtro
 
         // SINE_POINTS = 1024 (10 bits). Pegamos os 10 bits mais significativos (32 - 10 = 22)
         uint16_t out_r = sine_lut[acc_r >> 22];
